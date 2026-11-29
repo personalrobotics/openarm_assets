@@ -4,7 +4,7 @@
 # node_hands.yaml (both arms and both hands, follow_paths over arms_and_hands) with the reach planner for each arm: a pose goes in on `<arm>/reach/trajectory`, and `reach_<arm>` plans the hand to it
 # (gafro's iLQR, seeded with a posture on the pose's self-motion charts), publishes the path on the arm's path input and follows it with
 # `follow_paths`; it succeeds when the path has ended, and the arm holds there. `reach_both` plans both and follows both. A pose no path
-# reaches fails the behaviour and counts in `reach_failed`. (A tree needs a leaf that runs a controller, so planning alone is not one.)
+# reaches fails the behaviour and counts in `<behaviour>.failed` (`reach_right.failed`), which the node reports in the `tree` health row of that behaviour. (A tree needs a leaf that runs a controller, so planning alone is not one.)
 # The plugin is libgafro_self_motion_charts_reach_task_nodes.so (lab/self-motion-charts, cpp/task_nodes): put its directory on GAFRO_PLUGIN_PATH.
 #
 #   gafro-robot-node --config src/openarm_assets/configs/node_reach.yaml --transport local --run-for 10
@@ -12,7 +12,8 @@ extends: node_hands.yaml
 
 task_nodes: [{name: self_motion_charts_reach}]
 
-events: [reach_failed]          # what reach posts when no path reaches the pose; the trees' own posts need no listing
+events: [reach_right.failed, reach_left.failed, reach_both.failed]   # what reach posts when no path reaches the pose, one per behaviour so the
+                                # node reports it in that behaviour's `tree` row; the trees' own posts need no listing
 
 inputs:                         # the poses `reach` plans to; no controller tracks them, so each says what it carries
   reach_right: {task_space: right, channel: right/reach, type: pose}
@@ -21,32 +22,32 @@ inputs:                         # the poses `reach` plans to; no controller trac
 behaviours:
   reach_right:                 # plan, then follow the path; succeed once it has ended
     sequence:
-      - reach: &reach_right
+      - reach:
           target: reach_right
           to: posture_right
           knots: 40
           horizon: 4.0
-          failed: reach_failed
+          failed: reach_right.failed
       - fallback:
           - trajectory: {input: posture_right, is: ended}
           - action: follow_paths
 
   reach_left:                 # plan, then follow the path; succeed once it has ended
     sequence:
-      - reach: &reach_left
+      - reach:
           target: reach_left
           to: posture_left
           knots: 40
           horizon: 4.0
-          failed: reach_failed
+          failed: reach_left.failed
       - fallback:
           - trajectory: {input: posture_left, is: ended}
           - action: follow_paths
 
   reach_both:                   # both plans, one after the other, then both paths followed together
     sequence:
-      - reach: *reach_right
-      - reach: *reach_left
+      - reach: {target: reach_right, to: posture_right, knots: 40, horizon: 4.0, failed: reach_both.failed}
+      - reach: {target: reach_left, to: posture_left, knots: 40, horizon: 4.0, failed: reach_both.failed}
       - fallback:
           - sequence: [{trajectory: {input: posture_right, is: ended}}, {trajectory: {input: posture_left, is: ended}}]
           - action: follow_paths
