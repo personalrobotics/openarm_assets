@@ -66,7 +66,7 @@ def world():
     names = [a.joint_name for a in system.get_actuators()]
     joints = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name) for name in names]
     task = system.get_task_space("left")
-    domain = gafro.JointDomain.from_task_space(system, task)
+    domain = system.compute_joint_domain(task)
     assert [names[i] for i in domain.get_joint_indices()] == [f"openarm_left_joint{i}" for i in range(1, 8)]
 
     bodies = sorted({int(model.geom_bodyid[g]) for g in range(model.ngeom) if model.geom_group[g] == covers.COLLISION_GROUP})
