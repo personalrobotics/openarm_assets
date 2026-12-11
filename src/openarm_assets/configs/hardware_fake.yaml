@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Tobias Loew <tloew@uw.edu>
+# SPDX-License-Identifier: MPL-2.0
+#
+# The bimanual OpenArm's hardware config on FAKE buses (openarm-driver's FakeBus): every driver of the real robot, nothing on a wire.
+# A client, a robot config or an experiment runs against this before it runs on the arms. The fakes refuse what the real drivers refuse, so the model must be the driver's: openarm_bimanual_head_cap.xml (its joint
+# speeds are below the driver's overspeed trip; the decorated model's are not).
+#
+#   robot: {model: ../models/openarm/generated/openarm_bimanual_head_cap.xml, backend: hardware, hardware_config: hardware_fake.yaml}
+#
+# Load the driver first (`import gafro_robot_interface, openarm_driver`). The gripper angles are the robot template's starting values.
+
+left_arm:
+  driver: openarm
+  bus: fake
+  end_effector: openarm_left_hand_tcp
+  use_gripper: true
+  gripper_open_position: -0.02
+  gripper_closed_position: 1.18
+
+right_arm:
+  driver: openarm
+  bus: fake
+  end_effector: openarm_right_hand_tcp
+  use_gripper: true
+  gripper_open_position: -0.02
+  gripper_closed_position: 1.18
+
+left_hand: {driver: openarm_hand, arm: left_arm}
+right_hand: {driver: openarm_hand, arm: right_arm}
